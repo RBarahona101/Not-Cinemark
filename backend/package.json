@@ -1,7 +1,8 @@
 {
-  "name": "not-cinemark-backend",
+  "name": "cinema-backend",
   "version": "1.0.0",
   "private": true,
+  "engines": { "node": ">=20" },
   "scripts": {
     "dev": "ts-node-dev --respawn --transpile-only src/index.ts",
     "build": "tsc",
@@ -12,7 +13,8 @@
     "cors": "^2.8.5",
     "dotenv": "^16.4.5",
     "express": "^4.19.2",
-    "mongoose": "^9.13.4"
+    "firebase-admin": "^12.3.0",
+    "mongoose": "^8.5.0"
   },
   "devDependencies": {
     "@types/cors": "^2.8.17",
