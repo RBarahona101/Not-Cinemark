@@ -1,10 +1,9 @@
 import React from "react";
-import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
+import { FlatList, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useNavigation } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import Poster from "../components/atoms/Poster";
-import Rating from "../components/atoms/Rating";
+import MovieListItem from "../components/molecules/MovieListItem";
 import Button from "../components/atoms/Button";
 import { useAuth } from "../context/AuthContext";
 import { useFavorites } from "../context/FavoritesContext";
@@ -40,18 +39,12 @@ export default function FavoritesScreen() {
             loading || error ? undefined : <Text style={styles.message}>No favorites yet.</Text>
           }
           renderItem={({ item }) => (
-            <Pressable
-              style={styles.row}
+            <MovieListItem
+              title={item.title}
+              posterPath={item.posterPath}
+              rating={item.voteAverage}
               onPress={() => navigation.navigate("MovieDetail", { movieId: item.movieId })}
-            >
-              <Poster path={item.posterPath} width={70} />
-              <View style={styles.info}>
-                <Text style={styles.title}>{item.title}</Text>
-                <View style={styles.rating}>
-                  <Rating rating={item.voteAverage} />
-                </View>
-              </View>
-            </Pressable>
+            />
           )}
         />
       )}
@@ -65,8 +58,4 @@ const styles = StyleSheet.create({
   list: { paddingHorizontal: 16, paddingBottom: 16 },
   message: { color: colors.text, textAlign: "center", margin: 24 },
   errorBox: { marginBottom: 16 },
-  row: { flexDirection: "row", marginBottom: 12 },
-  info: { flex: 1, marginLeft: 14, justifyContent: "center" },
-  title: { color: colors.text, fontSize: 16, fontWeight: "700" },
-  rating: { alignSelf: "flex-start", marginTop: 8 },
 });

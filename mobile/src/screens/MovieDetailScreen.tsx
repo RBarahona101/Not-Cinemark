@@ -1,13 +1,13 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   ActivityIndicator,
-  Image,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
   View,
 } from "react-native";
+import { Image } from "expo-image";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import Poster from "../components/atoms/Poster";
 import Rating from "../components/atoms/Rating";
@@ -28,26 +28,42 @@ const formatRuntime = (min: number | null) =>
   min ? `${Math.floor(min / 60)}h ${min % 60}m` : null;
 
 export default function MovieDetailScreen({ route }: Props) {
-  const { movieId } = route.params;
+  return <MovieDetail key={route.params.movieId} movieId={route.params.movieId} />;
+}
+
+function MovieDetail({ movieId }: { movieId: number }) {
   const [movie, setMovie] = useState<MovieDetails | null>(null);
+  const [saved, setSaved] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      setMovie(await fetchMovieDetails(movieId));
-    } catch (e: any) {
-      setError(e.message ?? "Something went wrong");
-    } finally {
-      setLoading(false);
-    }
-  }, [movieId]);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
-    load();
-  }, [load]);
+    let active = true;
+    const load = async () => {
+      try {
+        const { data, saved } = await fetchMovieDetails(movieId);
+        if (!active) return;
+        setMovie(data);
+        setSaved(saved);
+      } catch (e) {
+        if (active) setError(e instanceof Error ? e.message : "Something went wrong");
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+    void load();
+    return () => {
+      active = false;
+    };
+  }, [attempt, movieId]);
+
+  const refresh = () => {
+    setLoading(true);
+    setError(null);
+    setAttempt((value) => value + 1);
+  };
 
   if (loading) {
     return (
@@ -62,7 +78,7 @@ export default function MovieDetailScreen({ route }: Props) {
       <View style={styles.center}>
         <Text style={styles.title}>Could not load this movie</Text>
         <Text style={styles.muted}>{error}</Text>
-        <Pressable style={styles.button} onPress={load}>
+        <Pressable style={styles.button} onPress={refresh}>
           <Text style={styles.buttonText}>Retry</Text>
         </Pressable>
       </View>
@@ -103,7 +119,13 @@ export default function MovieDetailScreen({ route }: Props) {
       </View>
 
       <View style={styles.section}>
-        <FavoriteButton movie={movie} />
+        {saved ? (
+          <Text style={styles.body}>
+            Showing saved information. Connect to the internet to update favorites or watch trailers.
+          </Text>
+        ) : (
+          <FavoriteButton movie={movie} />
+        )}
       </View>
 
       <View style={styles.section}>
@@ -111,7 +133,7 @@ export default function MovieDetailScreen({ route }: Props) {
         <Text style={styles.body}>{movie.overview || "No description available."}</Text>
       </View>
 
-      {trailer ? (
+      {trailer && !saved ? (
         <View style={styles.section}>
           <SectionTitle>Trailer</SectionTitle>
           <TrailerPlayer videoId={trailer.key} />

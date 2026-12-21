@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Pressable,
@@ -21,31 +21,46 @@ export default function HomeScreen() {
   const [nowPlaying, setNowPlaying] = useState<Movie[]>([]);
   const [upcoming, setUpcoming] = useState<Movie[]>([]);
   const [topRated, setTopRated] = useState<Movie[]>([]);
+  const [saved, setSaved] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const [np, up, tr] = await Promise.all([
-        fetchCategory("now-playing"),
-        fetchCategory("upcoming"),
-        fetchCategory("top-rated"),
-      ]);
-      setNowPlaying(np);
-      setUpcoming(up);
-      setTopRated(tr);
-    } catch (e: any) {
-      setError(e.message ?? "Something went wrong");
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
-    load();
-  }, [load]);
+    let active = true;
+    const load = async () => {
+      try {
+        const [np, up, tr] = await Promise.allSettled([
+          fetchCategory("now-playing"),
+          fetchCategory("upcoming"),
+          fetchCategory("top-rated"),
+        ]);
+        if (!active) return;
+        if (np.status === "rejected" && up.status === "rejected" && tr.status === "rejected") {
+          throw np.reason;
+        }
+        setNowPlaying(np.status === "fulfilled" ? np.value.data : []);
+        setUpcoming(up.status === "fulfilled" ? up.value.data : []);
+        setTopRated(tr.status === "fulfilled" ? tr.value.data : []);
+        setSaved([np, up, tr].some((result) => result.status === "rejected" || result.value.saved));
+      } catch (e) {
+        if (active) setError(e instanceof Error ? e.message : "Something went wrong");
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+    void load();
+    return () => {
+      active = false;
+    };
+  }, [attempt]);
+
+  const refresh = () => {
+    setLoading(true);
+    setError(null);
+    setAttempt((value) => value + 1);
+  };
 
   const openMovie = (movie: Movie) => navigation.navigate("MovieDetail", { movieId: movie.id });
 
@@ -64,7 +79,7 @@ export default function HomeScreen() {
       <View style={styles.center}>
         <Text style={styles.error}>Could not load movies</Text>
         <Text style={styles.errorDetail}>{error}</Text>
-        <Pressable style={styles.button} onPress={load}>
+        <Pressable style={styles.button} onPress={refresh}>
           <Text style={styles.buttonText}>Retry</Text>
         </Pressable>
       </View>
@@ -74,6 +89,14 @@ export default function HomeScreen() {
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
       <ScrollView contentContainerStyle={{ paddingVertical: 16 }}>
+        {saved ? (
+          <View style={styles.saved}>
+            <Text style={styles.hintSmall}>Showing available movies from your saved catalog.</Text>
+            <Pressable style={styles.button} onPress={refresh}>
+              <Text style={styles.buttonText}>Refresh</Text>
+            </Pressable>
+          </View>
+        ) : null}
         <MovieRow title="Now Playing" movies={nowPlaying} onMoviePress={openMovie} />
         <MovieRow title="Upcoming" movies={upcoming} onMoviePress={openMovie} />
         <MovieRow title="Top Rated" movies={topRated} onMoviePress={openMovie} />
@@ -84,6 +107,7 @@ export default function HomeScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
+  saved: { alignItems: "center", paddingHorizontal: 16, marginBottom: 16 },
   center: {
     flex: 1,
     backgroundColor: colors.background,
