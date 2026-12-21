@@ -4,6 +4,8 @@ import { NavigationContainer, DarkTheme } from "@react-navigation/native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import AppNavigator from "./src/navigation/AppNavigator";
 import { colors } from "./src/theme";
+import { AuthProvider } from "./src/context/AuthContext";
+import { FavoritesProvider } from "./src/context/FavoritesContext";
 
 const theme = {
   ...DarkTheme,
@@ -13,10 +15,14 @@ const theme = {
 export default function App() {
   return (
     <SafeAreaProvider>
-      <NavigationContainer theme={theme}>
-        <StatusBar style="light" />
-        <AppNavigator />
-      </NavigationContainer>
+      <AuthProvider>
+        <FavoritesProvider>
+          <NavigationContainer theme={theme}>
+            <StatusBar style="light" />
+            <AppNavigator />
+          </NavigationContainer>
+        </FavoritesProvider>
+      </AuthProvider>
     </SafeAreaProvider>
   );
 }

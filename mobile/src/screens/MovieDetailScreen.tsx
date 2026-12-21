@@ -13,6 +13,7 @@ import Poster from "../components/atoms/Poster";
 import Rating from "../components/atoms/Rating";
 import SectionTitle from "../components/atoms/SectionTitle";
 import TrailerPlayer from "../components/molecules/TrailerPlayer";
+import FavoriteButton from "../components/molecules/FavoriteButton";
 import ImageGallery from "../components/organisms/ImageGallery";
 import { fetchMovieDetails } from "../services/api";
 import { MovieDetails } from "../types/movie";
@@ -99,6 +100,10 @@ export default function MovieDetailScreen({ route }: Props) {
           </View>
           <Text style={styles.muted}>{meta}</Text>
         </View>
+      </View>
+
+      <View style={styles.section}>
+        <FavoriteButton movie={movie} />
       </View>
 
       <View style={styles.section}>
